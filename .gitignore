@@ -7,3 +7,6 @@ data/index/
 data/cache/
 data/corpus/_figures/
 outputs/_tmp_*
+
+# macOS
+.DS_Store
