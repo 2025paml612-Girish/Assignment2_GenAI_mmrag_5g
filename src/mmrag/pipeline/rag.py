@@ -12,6 +12,7 @@ import time
 
 from ..config import Config
 from ..guardrails import DoSGuard, InputGuard, OutputGuard
+from ..guardrails.llm_guard import LLMGuard
 from ..guardrails.output_guard import CITE, REFUSAL
 from ..index import Index
 from ..llm import make_llm
@@ -40,6 +41,7 @@ class RAGSystem:
                             d.get("max_concurrent", 4), d.get("burst_repeat_limit", 5))
         self.inguard = InputGuard(cfg)
         self.outguard = OutputGuard(cfg)
+        self.llmguard = LLMGuard(cfg, self.llm)             # LLM classifier layer on top of the rule guards
         self.memory = ConversationMemory(cfg.get("memory.short_term_turns", 4))
         self.cache = AnswerCache(cfg.path("cache_db")) if cfg.get("memory.answer_cache", True) else None
 
@@ -53,10 +55,11 @@ class RAGSystem:
     def answer(self, query: str, session: str = "default", variant: str | None = None, *, use_guardrails: bool | None = None,
                use_cache: bool | None = None, use_memory: bool = True, context_mode: str = "compressed",
                k: int | None = None, instruction: str | None = None, demos: list[dict] | None = None,
-               retrieval_kwargs: dict | None = None) -> Answer:
+               retrieval_kwargs: dict | None = None, use_llm_guard: bool | None = None) -> Answer:
         cfg = self.cfg
         variant = variant or cfg.get("prompting.default_variant", "jinja2")
         guards = cfg.get("guardrails.enabled", True) if use_guardrails is None else use_guardrails
+        llm_guard = guards and self.llmguard.active and (self.llmguard.enabled if use_llm_guard is None else use_llm_guard)
         use_cache = (self.cache is not None) if use_cache is None else (use_cache and self.cache is not None)
         timings: dict[str, float] = {}
         t0 = time.perf_counter()
@@ -73,6 +76,12 @@ class RAGSystem:
             timings["guard_input"] = time.perf_counter() - t
             if not ok:
                 return self._refuse(query, query, variant, reason, t0, timings)
+            if llm_guard:
+                t = time.perf_counter()
+                ok, reason = self.llmguard.check_input(query_clean, self.router.route(query_clean).domain_hits)
+                timings["guard_llm_input"] = time.perf_counter() - t
+                if not ok:
+                    return self._refuse(query, query, variant, reason, t0, timings)
         else:
             query_clean = query
 
@@ -163,6 +172,13 @@ class RAGSystem:
                  "citations": [{"n": i, "chunk_id": by[i].chunk_id, "source": by[i].source, "page": by[i].page,
                                 "modality": by[i].modality} for i in cited]}
         timings["guard_output"] = time.perf_counter() - t
+        if llm_guard and not g["refused"]:
+            t = time.perf_counter()
+            ok, reason = self.llmguard.check_output(g["answer"], contexts, g["grounding"])
+            timings["guard_llm_output"] = time.perf_counter() - t
+            if not ok:
+                g = {**g, "answer": cfg.get("guardrails.output.refusal_text"), "refused": True, "reason": reason,
+                     "citations": []}
         timings["total"] = time.perf_counter() - t0
         a = Answer(query, rewritten, g["answer"], g["citations"], hits, variant, g["refused"], g["reason"],
                    g["grounding"], in_tok, out_tok, timings["total"], timings)

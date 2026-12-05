@@ -25,7 +25,7 @@
     "training_deck": 13,
     "architecture": 13
   },
-  "parse_seconds_total": 716.9,
+  "parse_seconds_total": 287.3,
   "ocr_engine": "rapidocr",
   "fr1_satisfied": true,
   "index": {
@@ -34,7 +34,7 @@
     "embedder": "st:BAAI/bge-small-en-v1.5",
     "store": "chroma",
     "dims": 384,
-    "built_at": "2026-11-24 06:28:41",
-    "build_seconds": 72.3
+    "built_at": "2026-12-05 08:30:22",
+    "build_seconds": 19.26
   }
 }

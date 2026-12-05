@@ -21,6 +21,12 @@ uv run mmrag doctor
 uv run mmrag run-all
 ```
 
+> **E5-E10 need a generative LLM.** With `llm.backend: auto`, a missing Ollama server silently selects the
+> extractive fallback, whose latency (FR3), guardrail overhead (FR4) and prompt / self-improvement results
+> (E7, E8, FR5) are not valid evidence. `mmrag experiments` therefore stops with an error unless Ollama (or an
+> OpenAI-compatible endpoint) is reachable. `--allow-extractive` exists for smoke tests only. The backend used
+> is recorded in `outputs/run_status.json` (`_meta`) and at the top of `REPORT_TABLES.md`.
+
 Then try it:
 
 ```bash
@@ -53,5 +59,13 @@ training decks, weekly KPI reviews) whose image facts exist **only** inside figu
 | OCR        | RapidOCR (pip only)                     | Tesseract -> captions only                   |
 | Layout     | heuristic (raster + vector regions)     | YOLO doc-layout if weights configured        |
 | Tokenizer  | tiktoken cl100k_base                    | regex approximation                          |
+
+## Guardrails
+
+Two layers: fast rule-based guards (DoS limits, injection patterns, PII with Luhn check, retrieval-based
+out-of-scope, citation + grounding check on the output), then an **LLM guard layer**
+(`guardrails.llm_check`). It asks the LLM for a one-word label for the query (SAFE / INJECTION / OFF_TOPIC)
+and for weakly grounded answers (SUPPORTED / UNSUPPORTED). This catches paraphrased attacks that regexes
+miss (E9 tests G16-G19). E6 measures its overhead against the FR4 budget of 6 s.
 
 All settings live in `config/config.yaml`; the metadata ontology is `config/ontology.yaml`.

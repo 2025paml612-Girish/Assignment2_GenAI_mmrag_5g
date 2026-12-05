@@ -36,6 +36,9 @@ def run_questions(rag, questions: list[dict], variant: str | None = None, *, tag
             "citation_correct": int(cited_ok), "refused": int(a.refused), "refusal_reason": a.refusal_reason,
             "input_tokens": a.input_tokens, "output_tokens": a.output_tokens, "latency_s": a.latency_s,
             "guard_s": sum(v for k, v in a.timings.items() if k.startswith("guard_")),
+            "guard_llm_s": sum(v for k, v in a.timings.items() if k.startswith("guard_llm")),
+            "retrieval_s": a.timings.get("retrieval", 0.0), "llm_s": a.timings.get("llm", 0.0),
+            "llm": rag.llm.name,
             "retrieved": "|".join(h.chunk.chunk_id for h in a.hits),
             "cited": "|".join(c.get("chunk_id", "") for c in a.citations),
         })
