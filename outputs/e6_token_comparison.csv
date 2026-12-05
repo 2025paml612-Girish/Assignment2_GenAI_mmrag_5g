@@ -1,5 +1,5 @@
 design,avg_input_tokens,avg_output_tokens,answer_accuracy,faithfulness,latency_p50_s,token_reduction_vs_naive
-naive: whole pages + raw images (zero-shot),1322.75,34.3889,0.8056,0.7826,5.1276,0.0%
-"chunks, no compression (jinja2)",641.5278,28.0556,0.7222,0.7636,5.0674,51.5%
-final: top-k compressed chunks + OCR text (jinja2),561.8611,27.0,0.7222,0.7735,4.9791,57.5%
-repeated query served from answer cache,0.0,0.0,,,2.2872967000002973,100.0%
+naive: whole pages + raw images (zero-shot),1322.75,34.7222,0.8056,0.7804,2.1511,0.0%
+"chunks, no compression (jinja2)",641.5278,28.8611,0.6389,0.7629,1.6991,51.5%
+final: top-k compressed chunks + OCR text (jinja2),561.8611,25.75,0.75,0.7786,1.4541,57.5%
+repeated query served from answer cache,0.0,0.0,,,0.055682874997728504,100.0%

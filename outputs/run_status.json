@@ -1,0 +1,51 @@
+{
+  "_meta": {
+    "llm": "ollama:qwen2.5:3b-instruct",
+    "generative": true,
+    "embedder": "st:BAAI/bge-small-en-v1.5",
+    "llm_guard": true,
+    "quick": false,
+    "started": "2026-12-05 12:41:30",
+    "finished": "2026-12-05 13:20:53"
+  },
+  "E1": {
+    "status": "ok",
+    "seconds": 0.0
+  },
+  "E2": {
+    "status": "ok",
+    "seconds": 46.0
+  },
+  "E3": {
+    "status": "ok",
+    "seconds": 171.3
+  },
+  "E4": {
+    "status": "ok",
+    "seconds": 14.6
+  },
+  "E5": {
+    "status": "ok",
+    "seconds": 230.7
+  },
+  "E6": {
+    "status": "ok",
+    "seconds": 522.6
+  },
+  "E7": {
+    "status": "ok",
+    "seconds": 751.1
+  },
+  "E8": {
+    "status": "ok",
+    "seconds": 516.2
+  },
+  "E9": {
+    "status": "ok",
+    "seconds": 23.9
+  },
+  "E10": {
+    "status": "ok",
+    "seconds": 86.1
+  }
+}

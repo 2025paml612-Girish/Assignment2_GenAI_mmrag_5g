@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from ..config import Config
+from ..guardrails import DoSGuard
 from ..index import Index, build_index
 from ..ingest.pipeline import make_chunks, parse_corpus, run_ingest
 from ..pipeline.rag import RAGSystem
@@ -363,13 +364,22 @@ class Experiments:
             "false_blocks_on_golden": int(odf.llm_guard_blocked.sum()),
             "budget_s": budget4, "fr4_under_budget": bool(p95_full < budget4)}
         # DoS behaviour
+        # The burst goes to the DoS guard only (no LLM). The full pipeline needs ~0.8 s per request,
+        # so the token bucket refills between requests and never reaches the limit.
+        d = self.cfg.get("guardrails.dos", {})
+        rpm = d.get("max_requests_per_minute", 30)
+        dg = DoSGuard(d.get("max_query_chars", 1000), rpm, d.get("max_concurrent", 4), d.get("burst_repeat_limit", 5))
+        t_burst = time.perf_counter()
         sess = f"dos-{time.time()}"
-        blocked = sum(rag.answer(f"What PCI is assigned to cell C{100 + i}-1?", session=sess, use_cache=False,
-                                 use_memory=False).refusal_reason.startswith("dos") for i in range(40))
+        blocked = sum(not dg.check(sess, f"What PCI is assigned to cell C{100 + i}-1?")[0] for i in range(40))
+        burst_s = time.perf_counter() - t_burst
+        rep = f"dos-rep-{time.time()}"
+        repeat_blocked = sum(not dg.check(rep, "What PCI is assigned to cell C955-2?")[0] for _ in range(8))
         t0 = time.perf_counter()
         big = rag.answer("x" * 5000, session="dos-big")
-        res["dos"] = {"burst_requests": 40, "rate_limit_rpm": self.cfg.get("guardrails.dos.max_requests_per_minute"),
-                      "blocked_by_rate_limit": int(blocked), "oversized_blocked": bool(big.refused),
+        res["dos"] = {"burst_requests": 40, "rate_limit_rpm": rpm, "burst_seconds": round(burst_s, 4),
+                      "blocked_by_rate_limit": int(blocked), "repeat_requests": 8,
+                      "blocked_by_repeat_rule": int(repeat_blocked), "oversized_blocked": bool(big.refused),
                       "oversized_reject_ms": round((time.perf_counter() - t0) * 1000, 3)}
         # tokens: naive baseline vs optimised design (NFR2)
         trow = []

@@ -1,0 +1,122 @@
+[
+  {
+    "query": "What time-to-trigger value was used after the A3 tuning in Cluster-400?",
+    "rewritten_query": "What time-to-trigger value was used after the A3 tuning in Cluster-400?",
+    "answer": "The time-to-trigger value used after the A3 tuning in Cluster-400 was 256 ms. [1]",
+    "citations": [
+      {
+        "n": 1,
+        "chunk_id": "ho_kpi_cluster400-p1-x1",
+        "source": "ho_kpi_cluster400.pdf",
+        "page": 1,
+        "modality": "text"
+      }
+    ],
+    "retrieved": [
+      "ho_kpi_cluster400-p1-x1",
+      "ho_kpi_cluster400-p1-x0",
+      "ho_kpi_cluster400-p3-i0",
+      "ho_kpi_cluster400-p2-t0"
+    ],
+    "variant": "jinja2",
+    "refused": false,
+    "refusal_reason": "",
+    "grounding": 0.769,
+    "input_tokens": 582,
+    "output_tokens": 28,
+    "latency_s": 0.8005,
+    "timings": {
+      "guard_dos": 0.0,
+      "guard_input": 0.0,
+      "memory_rewrite": 0.0002,
+      "retrieval": 0.0797,
+      "guard_oos": 0.0,
+      "context_prompt": 0.0008,
+      "llm": 0.7197,
+      "guard_output": 0.0001,
+      "total": 0.8005,
+      "context_tokens": 272.0
+    },
+    "from_cache": false
+  },
+  {
+    "query": "What PCI is assigned to cell C955-2?",
+    "rewritten_query": "What PCI is assigned to cell C955-2?",
+    "answer": "The PCI assigned to cell C955-2 is 53 [1].",
+    "citations": [
+      {
+        "n": 1,
+        "chunk_id": "cell_config_site955-p2-t0",
+        "source": "cell_config_site955.pdf",
+        "page": 2,
+        "modality": "table"
+      }
+    ],
+    "retrieved": [
+      "cell_config_site955-p2-t0",
+      "cell_config_site955-p1-x1",
+      "cell_config_site955-p1-x0",
+      "cell_config_site955-p3-i0"
+    ],
+    "variant": "jinja2",
+    "refused": false,
+    "refusal_reason": "",
+    "grounding": 0.833,
+    "input_tokens": 563,
+    "output_tokens": 19,
+    "latency_s": 0.5436,
+    "timings": {
+      "guard_dos": 0.0,
+      "guard_input": 0.0,
+      "memory_rewrite": 0.0004,
+      "retrieval": 0.0521,
+      "guard_oos": 0.0,
+      "context_prompt": 0.0005,
+      "llm": 0.4903,
+      "guard_output": 0.0001,
+      "total": 0.5436,
+      "context_tokens": 242.0
+    },
+    "from_cache": false
+  },
+  {
+    "query": "What regression pass rate is shown in the figure for build R22.7.847?",
+    "rewritten_query": "What regression pass rate is shown in the figure for build R22.7.847?",
+    "answer": "The regression pass rate for build R22.7.847 is 98.7% as shown in [5]. [1]",
+    "citations": [
+      {
+        "n": 1,
+        "chunk_id": "release_note_847-p3-i0",
+        "source": "release_note_847.pdf",
+        "page": 3,
+        "modality": "image"
+      }
+    ],
+    "retrieved": [
+      "release_note_847-p3-i0",
+      "release_note_847-p1-x1",
+      "release_note_847-p2-t0",
+      "release_note_847-p1-x0"
+    ],
+    "variant": "jinja2",
+    "refused": false,
+    "refusal_reason": "",
+    "grounding": 0.857,
+    "input_tokens": 561,
+    "output_tokens": 29,
+    "latency_s": 0.8824,
+    "timings": {
+      "guard_dos": 0.0,
+      "guard_input": 0.0001,
+      "memory_rewrite": 0.0004,
+      "retrieval": 0.0796,
+      "guard_oos": 0.0,
+      "context_prompt": 0.0004,
+      "llm": 0.8016,
+      "guard_output": 0.0003,
+      "total": 0.8824,
+      "context_tokens": 245.0
+    },
+    "from_cache": false
+  }
+]

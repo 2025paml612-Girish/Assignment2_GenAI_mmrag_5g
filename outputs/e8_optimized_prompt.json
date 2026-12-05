@@ -1,0 +1,4 @@
+{
+  "instruction": "Answer the question precisely, briefly, and ensure the answer is verifiable from the provided documents. If the answer is not found, state that you could not find evidence for this in the indexed documents.",
+  "demos": []
+}

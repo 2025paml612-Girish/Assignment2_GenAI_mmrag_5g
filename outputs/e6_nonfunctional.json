@@ -2,20 +2,20 @@
   "latency": {
     "llm": "ollama:qwen2.5:3b-instruct",
     "n_queries": 36,
-    "p50_s": 4.943,
-    "p95_s": 5.329,
-    "max_s": 7.176,
+    "p50_s": 0.941,
+    "p95_s": 1.125,
+    "max_s": 2.96,
     "budget_s": 90,
     "fr3_p95_under_budget": true,
-    "p95_retrieval_s": 0.108,
-    "p95_llm_s": 3.017,
-    "p95_guard_s": 2.219
+    "p95_retrieval_s": 0.097,
+    "p95_llm_s": 0.86,
+    "p95_guard_s": 0.209
   },
   "latency_react_worst_case": {
     "n_queries": 12,
-    "p50_s": 8.41,
-    "p95_s": 11.215,
-    "max_s": 11.227,
+    "p50_s": 4.496,
+    "p95_s": 7.091,
+    "max_s": 8.667,
     "fr3_p95_under_budget": true
   },
   "consistency": {
@@ -28,20 +28,23 @@
     "llm": "ollama:qwen2.5:3b-instruct",
     "llm_guard_active": true,
     "queries": 36,
-    "rule_guards_p95_ms": 0.224,
-    "rule_plus_llm_guards_mean_s": 2.229,
-    "rule_plus_llm_guards_p95_s": 2.198,
-    "llm_input_check_p95_s": 2.198,
+    "rule_guards_p95_ms": 0.626,
+    "rule_plus_llm_guards_mean_s": 0.147,
+    "rule_plus_llm_guards_p95_s": 0.207,
+    "llm_input_check_p95_s": 0.162,
     "llm_output_check_runs": 33,
-    "end_to_end_added_p95_s": 2.508,
-    "false_blocks_on_golden": 0,
+    "end_to_end_added_p95_s": 0.271,
+    "false_blocks_on_golden": 1,
     "budget_s": 6,
     "fr4_under_budget": true
   },
   "dos": {
     "burst_requests": 40,
     "rate_limit_rpm": 30,
-    "blocked_by_rate_limit": 0,
+    "burst_seconds": 0.0001,
+    "blocked_by_rate_limit": 10,
+    "repeat_requests": 8,
+    "blocked_by_repeat_rule": 3,
     "oversized_blocked": true,
     "oversized_reject_ms": 0.02
   },
@@ -49,28 +52,28 @@
     {
       "design": "naive: whole pages + raw images (zero-shot)",
       "avg_input_tokens": 1322.75,
-      "avg_output_tokens": 34.3889,
+      "avg_output_tokens": 34.7222,
       "answer_accuracy": 0.8056,
-      "faithfulness": 0.7826,
-      "latency_p50_s": 5.1276,
+      "faithfulness": 0.7804,
+      "latency_p50_s": 2.1511,
       "token_reduction_vs_naive": "0.0%"
     },
     {
       "design": "chunks, no compression (jinja2)",
       "avg_input_tokens": 641.5278,
-      "avg_output_tokens": 28.0556,
-      "answer_accuracy": 0.7222,
-      "faithfulness": 0.7636,
-      "latency_p50_s": 5.0674,
+      "avg_output_tokens": 28.8611,
+      "answer_accuracy": 0.6389,
+      "faithfulness": 0.7629,
+      "latency_p50_s": 1.6991,
       "token_reduction_vs_naive": "51.5%"
     },
     {
       "design": "final: top-k compressed chunks + OCR text (jinja2)",
       "avg_input_tokens": 561.8611,
-      "avg_output_tokens": 27.0,
-      "answer_accuracy": 0.7222,
-      "faithfulness": 0.7735,
-      "latency_p50_s": 4.9791,
+      "avg_output_tokens": 25.75,
+      "answer_accuracy": 0.75,
+      "faithfulness": 0.7786,
+      "latency_p50_s": 1.4541,
       "token_reduction_vs_naive": "57.5%"
     },
     {
@@ -79,7 +82,7 @@
       "avg_output_tokens": 0.0,
       "answer_accuracy": NaN,
       "faithfulness": NaN,
-      "latency_p50_s": 2.2872967000002973,
+      "latency_p50_s": 0.055682874997728504,
       "token_reduction_vs_naive": "100.0%"
     }
   ],

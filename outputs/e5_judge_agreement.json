@@ -1,11 +1,11 @@
 {
   "n": 36,
-  "agreement": 0.3611,
-  "cohen_kappa": 0.0676,
-  "tp_both_correct": 3,
+  "agreement": 0.2778,
+  "cohen_kappa": 0.0,
+  "tp_both_correct": 0,
   "tn_both_wrong": 10,
   "judge_false_pass": 0,
-  "judge_false_fail": 23,
+  "judge_false_fail": 26,
   "golden_accuracy": 0.7222,
-  "judge_pass_rate": 0.0833
+  "judge_pass_rate": 0.0
 }

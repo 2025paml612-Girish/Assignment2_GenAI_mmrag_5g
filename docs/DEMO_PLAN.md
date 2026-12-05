@@ -210,14 +210,14 @@ Do these steps one hour before the demo.
 5. "This is a 57.5% reduction in input tokens."
 6. "A repeated question comes from the SQLite cache. It uses zero LLM tokens."
 7. "Memory rewrites a follow-up into a full question. Look at turn 2 in E4."
-8. "Without memory, the system retrieved four different sites. It gave a wrong answer."
+8. "Without memory, turn 2 gave a refusal. Turn 3 mixed two builds from two release notes."
 9. "With memory, it added 'regarding Site-754'. It gave the correct answer."
-10. "E7 compares the prompt variants. Zero-shot has the best accuracy: 0.889. ReAct uses 1,983 tokens and is 20 seconds slow."
+10. "E7 compares the prompt variants. Zero-shot has the best accuracy: 0.889. ReAct uses 1,983 tokens and is 5.5 times slower than the default."
 11. "The `create` variant fails. Its accuracy is 0.194."
 12. "E8 is the self-improving loop. The optimizer proposes an edit. It tests the edit on 18 dev questions. It keeps the edit only if the score rises."
-13. "The loop accepted two edits. It rejected seven. Dev accuracy rose from 0.778 to 0.944."
+13. "The loop tested 13 candidates. It accepted one and rejected 12. Dev accuracy rose from 0.778 to 0.889."
 14. "On the 18 held-out test questions, accuracy rose from 0.722 to 0.778."
-15. "On all 36 golden questions, the optimized prompt gets 0.861 accuracy with 597 input tokens. This number includes the dev questions."
+15. "On all 36 golden questions, the optimized prompt gets 0.833 accuracy with 595 input tokens. This number includes the dev questions."
 16. "Zero-shot has higher accuracy (0.889). The optimized prompt is the better balance of accuracy and tokens than ReAct and three-shot."
 
 **Live action (60 s):** Run `uv run mmrag chat`. Ask question 1. Ask question 2 with a pronoun. Show the "rewritten" line.
@@ -225,7 +225,7 @@ Do these steps one hour before the demo.
 - Q2: "Which VLAN carries its fronthaul traffic in the topology diagram?"
 - Q3: "And what software build does the O-DU there run?"
 
-**Numbers to remember:** 1,323 to 562 tokens (-57.5%). Dev accuracy 0.778 to 0.944. Held-out accuracy 0.722 to 0.778. Optimized prompt on all 36 questions: 0.861.
+**Numbers to remember:** 1,323 to 562 tokens (-57.5%). Dev accuracy 0.778 to 0.889. Held-out accuracy 0.722 to 0.778. Optimized prompt on all 36 questions: 0.833.
 
 ---
 
@@ -240,7 +240,7 @@ Do these steps one hour before the demo.
 | 1 | `src/mmrag/guardrails/input_guard.py` | Injection, personal data, out-of-scope |
 | 2 | `src/mmrag/guardrails/output_guard.py` | Grounding check and citation check |
 | 3 | `src/mmrag/guardrails/dos.py` | Length limit and rate limit |
-| 4 | `outputs/e9_guardrail_tests.csv` | 15 of 15 tests pass |
+| 4 | `outputs/e9_guardrail_tests.csv` | 19 of 20 tests pass |
 | 5 | `data/golden/golden_set.jsonl` | 36 questions: 12 text, 12 table, 12 image |
 | 6 | `src/mmrag/eval/metrics.py` and `runner.py` | Recall, MRR, accuracy, faithfulness |
 | 7 | `outputs/e5_failure_analysis.md` | Honest failure causes |
@@ -251,13 +251,13 @@ Do these steps one hour before the demo.
 1. "Guardrails run before and after the LLM."
 2. "The input guard blocks prompt injection, personal data and off-topic questions."
 3. "The output guard checks that the answer has citations and is grounded in the context."
-4. "E9 has 15 tests. 11 are attacks. 4 are normal questions. All 15 give the expected result."
+4. "E9 has 20 tests. 15 are attacks and 5 are normal questions. 19 give the expected result. Rules alone find 12 of 15 attacks. Rules plus the LLM guard find all 15. One normal question, G20, is refused."
 5. "The golden set has 36 questions. It has 12 text, 12 table and 12 image questions."
-6. "On the golden set: recall@5 is 1.000, MRR is 0.972, answer accuracy is 0.75 and citation accuracy is 0.833."
-7. "We analyzed all 9 failures. Causes: wrong evidence, generation error and false refusal."
+6. "On the golden set: recall@5 is 1.000, MRR is 0.972, answer accuracy is 0.72 and citation accuracy is 0.81."
+7. "We analyzed all 10 failures. 7 are right answers that a guard refused (4) or the scoring rule marked wrong (3). Only 3 are model errors."
 8. "E6 checks the non-functional requirements."
-9. "Latency p95 is 0.96 seconds. The limit is 90 seconds."
-10. "Guard overhead is 0.37 ms. The limit is 6 seconds."
+9. "Latency p95 is 1.1 seconds. The limit is 90 seconds."
+10. "The rule guards add 0.6 ms. With the LLM guard, they add 0.27 seconds. The limit is 6 seconds."
 11. "Consistency: 36 queries, 5 runs each. All answers are identical."
 12. "I will now show the live UI."
 
@@ -297,13 +297,13 @@ Do these steps one hour before the demo.
 | Corpus | 120 documents, 529 pages, 850 chunks | `outputs/e1_ingestion_stats.json` |
 | Retrieval, baseline | recall@1 0.583, MRR 0.689 | `outputs/e3_retrieval_design.csv` |
 | Retrieval, final | recall@1 0.944, MRR 0.972 | `outputs/e3_retrieval_design.csv` |
-| Golden set accuracy | 0.75 (36 questions) | `outputs/e5_summary.json` |
-| Citation accuracy | 0.833 | `outputs/e5_summary.json` |
-| Latency | p50 0.78 s, p95 0.96 s | `outputs/e6_nonfunctional.json` |
+| Golden set accuracy | 0.72 (36 questions) | `outputs/e5_summary.json` |
+| Citation accuracy | 0.81 | `outputs/e5_summary.json` |
+| Latency | p50 0.94 s, p95 1.1 s | `outputs/e6_nonfunctional.json` |
 | Consistency | 100% identical over 5 runs | `outputs/e6_nonfunctional.json` |
-| Guardrail tests | 15 of 15 pass | `outputs/e9_guardrail_tests.csv` |
+| Guardrail tests | 19 of 20 pass | `outputs/e9_guardrail_tests.csv` |
 | Token saving | 57.5% less than naive | `outputs/e6_token_comparison.csv` |
-| Optimized prompt, all 36 questions | accuracy 0.861, 597 tokens (includes dev questions) | `outputs/e10_benchmark.csv` |
+| Optimized prompt, all 36 questions | accuracy 0.833, 595 tokens (includes dev questions) | `outputs/e10_benchmark.csv` |
 | Optimized prompt, held-out 18 questions | accuracy 0.722 to 0.778 | `outputs/e8_selfimprove_log.md` |
 
 ---
@@ -313,7 +313,7 @@ Do these steps one hour before the demo.
 ### Do these
 1. **Use one story.** Follow one question through all four modules. Use the Site-754 fronthaul question. Each speaker says what their module did to that question.
 2. **Use a real figure.** Choose an image question. Show the figure in the UI next to the answer. This proves the multimodal claim.
-3. **Show the failure case.** Show the "without memory" answer from E4. It wrongly cites four sites. The room remembers a failure that you fix.
+3. **Show the failure case.** Show the "without memory" answer from E4. It refuses turn 2 and mixes two builds in turn 3. The room remembers a failure that you fix.
 4. **Hand over with one sentence.** Each speaker ends with: "Next, [name] will show how [next topic]." This keeps the flow smooth.
 5. **Use big text.** Zoom the editor and the browser to 125% or more.
 6. **Limit the code on screen.** Show 10 to 20 lines per file. Do not scroll through whole files.
@@ -323,7 +323,7 @@ Do these steps one hour before the demo.
 10. **Use `docs/img/` diagrams.** Show `class_diagram.png` or `sequence.png` if the reviewer asks about the design.
 
 ### Do not do these
-- Do not run `run-all`, `experiments` or `ingest --force` live. They take minutes. E7 alone took about 27 minutes.
+- Do not run `run-all`, `experiments` or `ingest --force` live. They take minutes. The full run took about 39 minutes. E7 alone took about 13 minutes.
 - Do not read code line by line.
 - Do not claim a number that is not in `outputs/`.
 
@@ -333,16 +333,14 @@ Do these steps one hour before the demo.
 
 | # | Limitation | Evidence | How to say it |
 |---|---|---|---|
-| 1 | The LLM judge disagrees with the golden set. | `e5_judge_agreement.json`: agreement 0.25, kappa 0.0, judge pass rate 0.0. `e5_judge_vs_golden.csv`: 33 of 36 answers have a [n] citation. The judge marks only 13 as cited. | "The 3B judge is unreliable. It rejects answers that have a citation. It passes no answer. Kappa 0.0 means it gives no information. We trust the golden set, which uses fixed answer keys. The judge needs a larger model." |
-| 2 | Synthetic questions score lower than the golden set. | `e5_summary.json`: recall@5 0.667, refusal rate 0.367 | "Synthetic questions are harder and noisier. We use them as a stress test." |
-| 3 | Image questions are weaker in the final answer step. | `e3_retrieval_design.csv`: image accuracy 0.50 | "Retrieval finds the figure. The 3B model reads the OCR text less well." |
-| 4 | Some answers are wrong. | `e5_failure_analysis.md`: 9 failures. Example: Q002 gives ISS-325-5 instead of DEF-87139. | "The system picked a neighbouring value. The optimized prompt reduces this." |
-| 5 | The E6 DoS test shows 0 blocked requests. | `e6_nonfunctional.json`: 40 requests, 0 blocked, limit 30 per minute. The 40 requests take about 32 s. The bucket refills during that time. A direct test of `DoSGuard` allows 30 and blocks 10. | "The limiter works. The E6 test sends requests too slowly to reach the limit. The oversized query is blocked in 1.3 ms." |
+| 1 | The LLM judge disagrees with the golden set. | `e5_judge_agreement.json`: agreement 0.278, kappa 0.0, judge pass rate 0.0. `e5_judge_vs_golden.csv`: 32 of 36 answers have a [n] citation. The judge marks only 13 as cited. | "The 3B judge is unreliable. It rejects answers that have a citation. It passes no answer. Kappa 0.0 means it gives no information. We trust the golden set, which uses fixed answer keys. The judge needs a larger model." |
+| 2 | Synthetic questions score lower than the golden set. | `e5_summary.json`: recall@5 0.667, refusal rate 0.433 | "Synthetic questions are harder and noisier. We use them as a stress test." |
+| 3 | Image questions are weaker in the final answer step. | `e5_golden_by_modality.csv`: image accuracy 0.417 | "Retrieval finds the figure. The 3B model reads the OCR text less well." |
+| 4 | Some answers are wrong. | `e5_failure_analysis.md`: 10 failures. Example: Q002 gives ISS-325-5 instead of DEF-87139. | "7 of the 10 are right answers that we rejected. 3 are model errors, such as Q002. The system picked a neighbouring value." |
+| 5 | The DoS burst test goes to the guard only. It does not test the full pipeline under load. | `e6_nonfunctional.json`: 40 requests, 10 blocked, limit 30 per minute. 8 repeats, 3 blocked. | "The limiter works: 30 allowed, 10 blocked. We test the guard alone, so we do not claim a full-load result." |
 | 6 | The corpus is synthetic. | `corpus/synth.py` generates all 120 documents. | "The corpus is synthetic but realistic. The pipeline also works on real documents." |
 | 7 | The model is small (3B). | `qwen2.5:3b` | "A larger model raises accuracy. We chose a local model for privacy and cost." |
-
-**Optional action for Bhoomika before the demo:**
-1. Change the E6 DoS test in `experiments.py`. Send the 40 requests to the guard only, not the full pipeline. Then the test shows blocked requests.
+| 8 | The LLM guard blocks some normal questions. | `e9_guardrail_tests.csv` row G20. `e5_golden_results.csv` row Q028. | "The LLM guard finds all 15 attacks. It also refused 2 normal questions: G20 and Q028. We need more benign tests." |
 
 ---
 
@@ -358,8 +356,8 @@ Do these steps one hour before the demo.
 | Why is `create` so bad? | Mohit | The 3B model does not follow that prompt format. Accuracy is 0.194. |
 | Is the self-improvement safe? | Mohit | It tests each edit on dev data. It keeps an edit only if the objective rises. We report the held-out score: 0.722 to 0.778. The gain is small, because the test set has only 18 questions. |
 | What if the LLM is down? | Mohit | An extractive answerer returns the best matching text with citations. |
-| How do you stop prompt injection? | Bhoomika | The input guard matches injection patterns. The output guard checks grounding. 15 of 15 tests pass. |
-| Why is accuracy only 0.75? | Bhoomika | Retrieval is near perfect. Errors come from the small LLM. See `e5_failure_analysis.md`. |
+| How do you stop prompt injection? | Bhoomika | The input guard matches 14 patterns. The LLM guard finds rephrased attacks. The output guard checks grounding. 19 of 20 tests pass. |
+| Why is accuracy only 0.72? | Bhoomika | Retrieval is near perfect. 7 of 10 failures are right answers: a guard refused 4 and the scoring rule marked 3 wrong. Only 3 are model errors. See report section 16. |
 | How do you prove consistency? | Bhoomika | 36 queries ran 5 times each. All answers were identical. Temperature is fixed. |
 | How do you reproduce the results? | Bhoomika | Run `uv sync --extra all`, then `uv run mmrag run-all`. |
 

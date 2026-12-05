@@ -12,7 +12,7 @@ Memory design: last N turns per session (query, standalone query, answer, entiti
 
 **Turn 2 - user:** Which VLAN carries its fronthaul traffic in the topology diagram?
 - standalone query: `Which VLAN carries its fronthaul traffic in the topology diagram (regarding Site-754)?`
-- answer: The VLAN carrying fronthaul traffic in the topology diagram for Site-754 is VLAN 2754 [1].
+- answer: The VLAN that carries fronthaul traffic in the topology diagram for Site-754 is VLAN 2754 [1].
 - sources: fh_test_site754.pptx p.4 (image)
 - correct: yes
 
@@ -32,9 +32,9 @@ Memory design: last N turns per session (query, standalone query, answer, entiti
 
 **Turn 2 - user:** Which VLAN carries its fronthaul traffic in the topology diagram?
 - standalone query: `Which VLAN carries its fronthaul traffic in the topology diagram?`
-- answer: [1], [2], [3], and [4] citations show that the VLAN carrying fronthaul traffic in the topology diagrams is VLAN 2754, VLAN 2670, VLAN 2320, and VLAN 2180 respectively. [n]
-- sources: fh_test_site754.pptx p.4 (image), fh_test_site670.pptx p.4 (image), fh_test_site320.pdf p.3 (image), fh_test_site180.pdf p.3 (image)
-- correct: yes
+- answer: I could not find evidence for this in the indexed documents.
+- sources: -
+- correct: no
 
 **Turn 3 - user:** And what software build does the O-DU there run?
 - standalone query: `And what software build does the O-DU there run?`

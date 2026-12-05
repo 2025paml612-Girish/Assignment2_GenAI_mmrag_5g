@@ -1,7 +1,7 @@
 setup,recall@1,recall@3,recall@5,mrr,recall@5_image,recall@5_table,recall@5_text,answer_accuracy,answer_acc_image,answer_acc_table,answer_acc_text
-"text-only, dense (naive baseline)",0.5833,0.75,0.8889,0.6894,1.0,0.75,0.9167,0.6944,0.6667,0.5833,0.8333
+"text-only, dense (naive baseline)",0.5833,0.75,0.8889,0.6894,1.0,0.75,0.9167,0.7222,0.6667,0.5833,0.9167
 "text-only, hybrid",0.6389,0.8333,0.9167,0.7449,1.0,0.75,1.0,,,,
 "multimodal, dense",0.7778,0.9444,0.9722,0.8634,1.0,1.0,0.9167,,,,
 "multimodal, hybrid",0.8889,0.9722,0.9722,0.9306,1.0,1.0,0.9167,,,,
 "multimodal, hybrid + modality routing",0.9444,0.9722,0.9722,0.9583,1.0,1.0,0.9167,,,,
-"multimodal, hybrid + routing + metadata filter (final)",0.9444,1.0,1.0,0.9722,1.0,1.0,1.0,0.7222,0.5,0.9167,0.75
+"multimodal, hybrid + routing + metadata filter (final)",0.9444,1.0,1.0,0.9722,1.0,1.0,1.0,0.75,0.5,1.0,0.75

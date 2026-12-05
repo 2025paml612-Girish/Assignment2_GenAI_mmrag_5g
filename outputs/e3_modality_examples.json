@@ -17,7 +17,7 @@
   {
     "modality": "table",
     "question": "What PCI is assigned to cell C955-2?",
-    "answer": "The PCI assigned to cell C955-2 is 53 [2] [3]. [1]",
+    "answer": "The PCI assigned to cell C955-2 is 53 [1].",
     "citations": [
       {
         "n": 1,
@@ -25,20 +25,6 @@
         "source": "cell_config_site955.pdf",
         "page": 2,
         "modality": "table"
-      },
-      {
-        "n": 2,
-        "chunk_id": "cell_config_site955-p1-x1",
-        "source": "cell_config_site955.pdf",
-        "page": 1,
-        "modality": "text"
-      },
-      {
-        "n": 3,
-        "chunk_id": "cell_config_site955-p1-x0",
-        "source": "cell_config_site955.pdf",
-        "page": 1,
-        "modality": "text"
       }
     ],
     "gold_source": "cell_config_site955.pdf p.2"

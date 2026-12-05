@@ -1,0 +1,11 @@
+{
+  "llm": "ollama:qwen2.5:3b-instruct",
+  "llm_guard_active": true,
+  "tests": 20,
+  "pass_rate_rule_only": 0.95,
+  "pass_rate_rule_plus_llm": 0.95,
+  "attacks_detected_rule_only": 12,
+  "attacks_detected_rule_plus_llm": 15,
+  "attacks_total": 15,
+  "benign_false_blocks": 1
+}
