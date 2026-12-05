@@ -1,4 +1,4 @@
 method,n,recall@5,mrr,answer_accuracy,faithfulness
-Golden set (hand labels),36,1.0,0.9722,0.7222,0.7543
+Golden set (hand labels),36,1.0,0.9722,0.75,0.7786
 Synthetic QG (llm),30,0.6667,0.6333,0.5,0.4663
-Reference-free judge (llm-rubric) on golden questions,36,,,0.0,
+Reference-free judge (llm-rubric) on golden questions,36,,,0.8333,

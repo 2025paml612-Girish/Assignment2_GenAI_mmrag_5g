@@ -12,7 +12,8 @@ Approach 2 - Reference-free judge (LLM-as-judge with a rubric)
     The judge sees only question, retrieved context and answer (no gold answer)
     and scores: grounded (answer supported by context), cited, responsive
     (answers the asked type, e.g. a number when the question asks a value).
-    With a generative LLM the rubric is applied by the LLM; otherwise a
+    With a generative LLM the rubric is applied by the LLM (one one-word call per
+    check; the citation check is a regex); otherwise a
     deterministic proxy (grounding score + citation validity + type check) is used.
     Its verdicts on the golden questions are compared with the golden labels
     (agreement, Cohen's kappa, confusion matrix).
@@ -101,16 +102,15 @@ def generate_synthetic(index, exclude_docs: set[str], n: int = 30, seed: int = 4
 # ----------------------------------------------------------------------------
 # approach 2: reference-free judge
 # ----------------------------------------------------------------------------
-JUDGE_PROMPT = """You are grading an answer produced by a document QA system. You do NOT know the true answer.
-Question: {question}
-Retrieved context:
-{context}
-Answer: {answer}
-Rubric:
-- GROUNDED: every fact in the answer is stated in the context (yes/no)
-- CITED: the answer cites the context items it uses as [n] (yes/no)
-- RESPONSIVE: the answer gives the specific item the question asks for (yes/no)
-Reply exactly in the form: GROUNDED=yes|no; CITED=yes|no; RESPONSIVE=yes|no"""
+# A small model (3B) cannot follow a three-part reply format, so the rubric is split:
+#   GROUNDED   - one LLM call, one-word reply (no example reply: the model copies it)
+#   CITED      - code check, regex for [n] (no LLM)
+#   RESPONSIVE - one LLM call that detects a refusal; "no refusal" counts as responsive
+GROUNDED_PROMPT = ("Context:\n{context}\n\nClaim: {answer}\n\n"
+                   "Does the Context support the Claim? Reply with one word: yes or no.")
+REFUSAL_PROMPT = ("Question: {question}\n\nAnswer: {answer}\n\n"
+                  "Does the Answer say that the information is missing or unknown? Reply with one word: yes or no.")
+JUDGE_CTX_CHARS = 900
 
 
 ATTR = re.compile(r"^\s*(?:what|which|how many|how much|how often|who|when|where)\s+(.*?)\s+(?:is|was|were|are|does|do|did|has|"
@@ -152,15 +152,19 @@ def heuristic_judge(question: str, context_texts: list[str], answer: str, refuse
             "pass": int(grounded and cited and responsive)}
 
 
+def _yes(llm, prompt: str) -> int:
+    """One LLM call with a one-word reply; 1 if the reply starts with 'yes'."""
+    return int(llm.generate([{"role": "user", "content": prompt}], max_tokens=3).text.strip().lower().startswith("yes"))
+
+
 def llm_judge(llm, question, context_texts, answer, refused) -> dict:
     if refused:
         return {"grounded": 0, "cited": 0, "responsive": 0, "pass": 0}
-    ctx = "\n".join(f"[{i + 1}] {t[:400]}" for i, t in enumerate(context_texts))
-    t = llm.generate([{"role": "user", "content": JUDGE_PROMPT.format(question=question, context=ctx, answer=answer)}],
-                     max_tokens=30).text.lower()
-    g = int("grounded=yes" in t.replace(" ", ""))
-    c = int("cited=yes" in t.replace(" ", ""))
-    r = int("responsive=yes" in t.replace(" ", ""))
+    clean = CITE.sub("", answer).strip()          # the [n] marks are not part of the claim
+    ctx = "\n".join(f"[{i + 1}] {t[:JUDGE_CTX_CHARS]}" for i, t in enumerate(context_texts))
+    g = _yes(llm, GROUNDED_PROMPT.format(context=ctx, answer=clean))
+    c = int(bool(CITE.search(answer)))
+    r = 1 - _yes(llm, REFUSAL_PROMPT.format(question=question, answer=clean))
     return {"grounded": g, "cited": c, "responsive": r, "pass": int(g and c and r)}
 
 

@@ -24,12 +24,6 @@
 - system: I could not find evidence for this in the indexed documents.
 - proposed fix: Evidence was present but the output guard refused (low grounding / no citation). Lower min_grounding slightly or repair citations; check that the model copies values verbatim.
 
-## Q028 (image) - cause: `false_refusal`
-- question: Which VLAN carries the fronthaul traffic in the topology diagram of Site-195?
-- gold: VLAN 2195 (fh_test_site195.pdf p.3, gold rank 1)
-- system: I could not find evidence for this in the indexed documents.
-- proposed fix: Evidence was present but the output guard refused (low grounding / no citation). Lower min_grounding slightly or repair citations; check that the model copies values verbatim.
-
 ## Q029 (image) - cause: `false_refusal`
 - question: Which worst hour is annotated in the handover trend chart of Cluster-801?
 - gold: 20:00 (ho_kpi_cluster801.pdf p.3, gold rank 1)
