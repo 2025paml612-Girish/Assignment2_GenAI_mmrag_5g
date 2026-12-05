@@ -10,3 +10,6 @@ outputs/_tmp_*
 
 # macOS
 .DS_Store
+
+# Temporary PDF build files
+docs/_pdf_build/
