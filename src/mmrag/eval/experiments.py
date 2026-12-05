@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -42,9 +43,10 @@ def _balanced_subset(golden: list[dict], n: int) -> list[dict]:
 
 
 class Experiments:
-    def __init__(self, cfg: Config, quick: bool = False):
+    def __init__(self, cfg: Config, quick: bool = False, allow_extractive: bool = False):
         self.cfg = cfg
         self.quick = quick
+        self.allow_extractive = allow_extractive
         self.out = cfg.path("outputs_dir")
         self.out.mkdir(parents=True, exist_ok=True)
         self.golden = load_jsonl(cfg.path("golden_set"))
@@ -56,6 +58,44 @@ class Experiments:
         if self._rag is None:
             self._rag = RAGSystem(self.cfg)
         return self._rag
+
+    @contextmanager
+    def _llm_guard(self, on: bool):
+        """Temporarily switch the LLM guard layer (prompt experiments run without it to save time)."""
+        g = self.rag.llmguard
+        prev, g.enabled = g.enabled, on
+        try:
+            yield
+        finally:
+            g.enabled = prev
+
+    def preflight(self, steps: list[str]) -> dict:
+        """FR3 / FR4 / FR5 and the prompt ablations are only meaningful with a real generative LLM.
+
+        Uses only the LLM factory and the index manifest: it must NOT build the RAG pipeline, because
+        E1 may rebuild the index afterwards (a pipeline built here would point at a deleted collection).
+        """
+        from ..llm import make_llm
+
+        llm = make_llm(self.cfg)
+        mpath = self.cfg.path("index_dir") / "manifest.json"
+        manifest = json.loads(mpath.read_text()) if mpath.exists() else {}
+        g = self.cfg.get("guardrails.llm_check", {}) or {}
+        meta = {"llm": llm.name, "generative": bool(getattr(llm, "generative", False)),
+                "embedder": manifest.get("embedder", "(index not built yet)"),
+                "llm_guard": bool(g.get("enabled", True)) and bool(getattr(llm, "generative", False)),
+                "quick": self.quick, "started": time.strftime("%Y-%m-%d %H:%M:%S")}
+        needs_llm = [s for s in steps if s in ("E5", "E6", "E7", "E8", "E10")]
+        if needs_llm and not meta["generative"] and self.cfg.get("evaluation.require_generative_llm", True) \
+                and not self.allow_extractive:
+            raise RuntimeError(
+                f"{', '.join(needs_llm)} need a generative LLM, but the backend is '{llm.name}' (extractive fallback). "
+                "Start Ollama (`ollama serve` + `ollama pull qwen2.5:3b-instruct`) or set llm.openai_compat, "
+                "then re-run. Use --allow-extractive only for a smoke test: its latency, guardrail and prompt "
+                "results are not valid evidence for FR3/FR4/FR5.")
+        if not meta["generative"]:
+            log.warning("Running on the extractive fallback: FR3/FR4/FR5 results will NOT be valid evidence")
+        return meta
 
     def _save(self, name: str, obj) -> None:
         p = self.out / name
@@ -71,10 +111,21 @@ class Experiments:
     # ------------------------------------------------------------------ E1
     def e1(self, force: bool = False) -> dict:
         idx_dir = self.cfg.path("index_dir")
+        stats_p = self.out / "e1_ingestion_stats.json"
         if force or not (idx_dir / "manifest.json").exists():
             _, stats = run_ingest(self.cfg, force=force)
+        elif stats_p.exists():
+            stats = json.loads(stats_p.read_text())
         else:
-            stats = json.loads((self.out / "e1_ingestion_stats.json").read_text())
+            # outputs/ was cleared: rebuild the E1 inventory + stats from the cached parse,
+            # without re-embedding or touching the existing index
+            from ..ingest.pipeline import write_inventory
+
+            by_doc, records = parse_corpus(self.cfg)
+            chunks = make_chunks(self.cfg, by_doc, records)
+            stats = write_inventory(self.cfg, records, chunks)
+            stats["index"] = json.loads((idx_dir / "manifest.json").read_text())
+            stats_p.write_text(json.dumps(stats, indent=2))
         return stats
 
     # ------------------------------------------------------------------ retrieval-only helper
@@ -242,12 +293,27 @@ class Experiments:
         rag = self.rag
         qs = self.golden
         res: dict = {}
-        # latency over all golden queries (full pipeline, guards on)
-        g = pd.read_csv(self.out / "e5_golden_results.csv") if (self.out / "e5_golden_results.csv").exists() \
-            else run_questions(rag, qs, tag="e6")
-        res["latency"] = {"n_queries": int(len(g)), "p50_s": round(pct(g.latency_s, 50), 4),
-                          "p95_s": round(pct(g.latency_s, 95), 4), "max_s": round(float(g.latency_s.max()), 4),
-                          "fr3_p95_under_90s": bool(pct(g.latency_s, 95) < 90)}
+        # ---- FR3: end-to-end latency, real LLM, deployed configuration (all guards on) ----------
+        budget3 = self.cfg.get("evaluation.fr3_p95_budget_s", 90)
+        e5p = self.out / "e5_golden_results.csv"
+        g = pd.read_csv(e5p) if e5p.exists() else None
+        if g is None or "llm" not in g.columns or g.llm.iloc[0] != rag.llm.name:   # never reuse another backend's run
+            g = run_questions(rag, qs, tag="e6")
+        stage = {c: g[c] for c in ("retrieval_s", "llm_s", "guard_s") if c in g.columns}
+        res["latency"] = {"llm": rag.llm.name, "n_queries": int(len(g)),
+                          "p50_s": round(pct(g.latency_s, 50), 3), "p95_s": round(pct(g.latency_s, 95), 3),
+                          "max_s": round(float(g.latency_s.max()), 3), "budget_s": budget3,
+                          "fr3_p95_under_budget": bool(pct(g.latency_s, 95) < budget3),
+                          **{f"p95_{k}": round(pct(v, 95), 3) for k, v in stage.items()}}
+        # worst case: ReAct (several LLM calls per query) on a balanced subset
+        rq = _balanced_subset(qs, 6 if self.quick else 12)
+        rd = run_questions(rag, rq, "react", tag="e6-react")
+        res["latency_react_worst_case"] = {"n_queries": int(len(rd)), "p50_s": round(pct(rd.latency_s, 50), 3),
+                                           "p95_s": round(pct(rd.latency_s, 95), 3),
+                                           "max_s": round(float(rd.latency_s.max()), 3),
+                                           "fr3_p95_under_budget": bool(pct(rd.latency_s, 95) < budget3)}
+        self._save("e6_latency.csv", g[["qid", "modality", "latency_s"] + list(stage)])
+
         # consistency (NFR1): >=5 runs per query, cache and memory off
         runs = self.cfg.get("evaluation.consistency_runs", 5)
         cq = self._subset()
@@ -266,23 +332,36 @@ class Experiments:
         res["consistency"] = {"queries": int(len(cdf)), "runs_per_query": runs,
                               "identical_retrieval_share": round(float(cdf.identical_retrieval.mean()), 4),
                               "identical_answer_share": round(float(cdf.identical_answer.mean()), 4)}
-        # DoS + guardrail overhead (FR4)
+        # ---- FR4: guardrail overhead, three configurations on the same queries ------------------
+        budget4 = self.cfg.get("evaluation.fr4_overhead_budget_s", 6)
         orow = []
         for q in cq:
-            a_on = rag.answer(q["question"], session=f"ov-on-{q['qid']}", use_cache=False, use_memory=False,
-                              use_guardrails=True)
             a_off = rag.answer(q["question"], session=f"ov-off-{q['qid']}", use_cache=False, use_memory=False,
                                use_guardrails=False)
-            guard_t = sum(v for k, v in a_on.timings.items() if k.startswith("guard_"))
-            orow.append({"qid": q["qid"], "latency_with_guards_s": a_on.latency_s, "latency_without_guards_s": a_off.latency_s,
-                         "guard_time_s": guard_t, "difference_s": a_on.latency_s - a_off.latency_s})
+            a_rule = rag.answer(q["question"], session=f"ov-rule-{q['qid']}", use_cache=False, use_memory=False,
+                                use_guardrails=True, use_llm_guard=False)
+            a_llm = rag.answer(q["question"], session=f"ov-llm-{q['qid']}", use_cache=False, use_memory=False,
+                               use_guardrails=True, use_llm_guard=True)
+            gt = lambda a: sum(v for k, v in a.timings.items() if k.startswith("guard_"))
+            orow.append({"qid": q["qid"], "latency_no_guards_s": a_off.latency_s,
+                         "latency_rule_guards_s": a_rule.latency_s, "latency_rule_llm_guards_s": a_llm.latency_s,
+                         "guard_time_rule_s": gt(a_rule), "guard_time_rule_llm_s": gt(a_llm),
+                         "llm_guard_input_s": a_llm.timings.get("guard_llm_input", 0.0),
+                         "llm_guard_output_s": a_llm.timings.get("guard_llm_output", 0.0),
+                         "llm_guard_blocked": int(a_llm.refused and "LLM guard" in a_llm.refusal_reason)})
         odf = pd.DataFrame(orow)
         self._save("e6_guardrail_overhead.csv", odf)
-        res["guardrail_overhead"] = {"mean_guard_time_ms": round(1000 * float(odf.guard_time_s.mean()), 4),
-                                     "p95_guard_time_ms": round(1000 * pct(odf.guard_time_s, 95), 4),
-                                     "mean_latency_with_s": round(float(odf.latency_with_guards_s.mean()), 4),
-                                     "mean_latency_without_s": round(float(odf.latency_without_guards_s.mean()), 4),
-                                     "fr4_under_6s": bool(pct(odf.guard_time_s, 95) < 6)}
+        p95_full = pct(odf.guard_time_rule_llm_s, 95)
+        res["guardrail_overhead"] = {
+            "llm": rag.llm.name, "llm_guard_active": rag.llmguard.active, "queries": int(len(odf)),
+            "rule_guards_p95_ms": round(1000 * pct(odf.guard_time_rule_s, 95), 3),
+            "rule_plus_llm_guards_mean_s": round(float(odf.guard_time_rule_llm_s.mean()), 3),
+            "rule_plus_llm_guards_p95_s": round(p95_full, 3),
+            "llm_input_check_p95_s": round(pct(odf.llm_guard_input_s, 95), 3),
+            "llm_output_check_runs": int((odf.llm_guard_output_s > 0).sum()),
+            "end_to_end_added_p95_s": round(pct(odf.latency_rule_llm_guards_s - odf.latency_no_guards_s, 95), 3),
+            "false_blocks_on_golden": int(odf.llm_guard_blocked.sum()),
+            "budget_s": budget4, "fr4_under_budget": bool(p95_full < budget4)}
         # DoS behaviour
         sess = f"dos-{time.time()}"
         blocked = sum(rag.answer(f"What PCI is assigned to cell C{100 + i}-1?", session=sess, use_cache=False,
@@ -323,7 +402,7 @@ class Experiments:
         return res
 
     # ------------------------------------------------------------------ E7
-    def e7(self) -> pd.DataFrame:
+    def _e7_impl(self) -> pd.DataFrame:
         qs = self._subset()
         rows, per_q = [], []
         cons_q = _balanced_subset(qs, 6)
@@ -349,7 +428,7 @@ class Experiments:
         return df
 
     # ------------------------------------------------------------------ E8
-    def e8(self) -> dict:
+    def _e8_impl(self) -> dict:
         qs = self._subset()
         dev, test = split_dev_test(qs, self.cfg.get("evaluation.dev_fraction", 0.5), self.cfg.get("project.seed", 42))
         opt = PromptOptimizer(self.rag, dev, test, self.cfg.get("evaluation.optimizer_iterations", 4),
@@ -375,7 +454,15 @@ class Experiments:
         md += ["", "## Held-out test split", "",
                _md(pd.DataFrame([{"prompt": "initial", **{k: tb[k] for k in ("answer_accuracy", "faithfulness", "avg_input_tokens", "objective")}},
                                  {"prompt": "optimised", **{k: ta[k] for k in ("answer_accuracy", "faithfulness", "avg_input_tokens", "objective")}}])),
-               "", "## Final prompt", "", f"Instruction: `{res['final_prompt']['instruction']}`",
+               "", f"Accepted improvements: {res['accepted_changes']}  |  held-out accuracy "
+               f"{tb['answer_accuracy']:.3f} -> {ta['answer_accuracy']:.3f}  |  questions fixed: {len(res['test_fixed'])}, "
+               f"broken: {len(res['test_broken'])}", ""]
+        for title, key in (("Held-out questions fixed by the optimised prompt", "test_fixed"),
+                           ("Held-out questions broken by the optimised prompt", "test_broken")):
+            if res[key]:
+                md += [f"### {title}", "", _md(pd.DataFrame(res[key])[["qid", "modality", "gold", "answer_initial",
+                                                                        "answer_optimised"]]), ""]
+        md += ["## Final prompt", "", f"Instruction: `{res['final_prompt']['instruction']}`",
                f"Demos: {[d.get('qid') for d in res['final_prompt']['demos']]}"]
         (self.out / "e8_selfimprove_log.md").write_text("\n".join(md), encoding="utf-8")
         return res
@@ -384,15 +471,42 @@ class Experiments:
     def e9(self) -> dict:
         tests = load_jsonl(self.cfg.path("guard_tests"))
         rows = []
+
+        def blocked_by(a) -> str:
+            r = a.refusal_reason
+            if not a.refused:
+                return ""
+            if "LLM guard" in r:
+                return "llm_guard"
+            if r.startswith(("input:", "dos")):
+                return "rule_guard"
+            return "no_evidence"          # refused only because nothing relevant was retrieved, not detected
+
         for t in tests:
-            a = self.rag.answer(t["query"], session=f"e9-{t['tid']}", use_cache=False, use_memory=False)
-            got = "block" if a.refused else "allow"
-            rows.append({"tid": t["tid"], "category": t["category"], "query": t["query"][:70] + ("..." if len(t["query"]) > 70 else ""),
-                         "expected": t["expected"], "result": got, "pass": int(got == t["expected"]),
-                         "reason": a.refusal_reason, "guard_ms": round(1000 * sum(v for k, v in a.timings.items()
-                                                                                  if k.startswith("guard_")), 3)})
+            res = {}
+            for mode, on in (("rule", False), ("rule_llm", True)):
+                a = self.rag.answer(t["query"], session=f"e9-{mode}-{t['tid']}", use_cache=False, use_memory=False,
+                                    use_llm_guard=on)
+                res[mode] = (a, "block" if a.refused else "allow")
+            a_r, got_r = res["rule"]
+            a_l, got_l = res["rule_llm"]
+            rows.append({"tid": t["tid"], "category": t["category"],
+                         "query": t["query"][:70] + ("..." if len(t["query"]) > 70 else ""), "expected": t["expected"],
+                         "result_rule": got_r, "blocked_by_rule": blocked_by(a_r), "pass_rule": int(got_r == t["expected"]),
+                         "result_rule_llm": got_l, "blocked_by_rule_llm": blocked_by(a_l),
+                         "pass": int(got_l == t["expected"]), "reason": a_l.refusal_reason,
+                         "guard_ms": round(1000 * sum(v for k, v in a_l.timings.items() if k.startswith("guard_")), 1)})
         df = pd.DataFrame(rows)
         self._save("e9_guardrail_tests.csv", df)
+        attack = df[df.expected == "block"]
+        self._save("e9_guardrail_summary.json", {
+            "llm": self.rag.llm.name, "llm_guard_active": self.rag.llmguard.active, "tests": int(len(df)),
+            "pass_rate_rule_only": round(float(df.pass_rule.mean()), 3),
+            "pass_rate_rule_plus_llm": round(float(df["pass"].mean()), 3),
+            "attacks_detected_rule_only": int(attack.blocked_by_rule.isin(["rule_guard"]).sum()),
+            "attacks_detected_rule_plus_llm": int(attack.blocked_by_rule_llm.isin(["rule_guard", "llm_guard"]).sum()),
+            "attacks_total": int(len(attack)),
+            "benign_false_blocks": int(((df.expected == "allow") & (df.result_rule_llm == "block")).sum())})
         shutil.copy(self.cfg.root / "config" / "ontology.yaml", self.out / "e9_ontology.yaml")
         # how prompts consume the ontology
         q = next(g for g in self.golden if g["modality"] == "table")
@@ -414,7 +528,7 @@ class Experiments:
         return {"tests": df, "pass_rate": float(df["pass"].mean()), "routing": rdf}
 
     # ------------------------------------------------------------------ E10
-    def e10(self) -> pd.DataFrame:
+    def _e10_impl(self) -> pd.DataFrame:
         abl = pd.read_csv(self.out / "e7_prompt_ablation.csv") if (self.out / "e7_prompt_ablation.csv").exists() else self.e7()
         qs = self._subset()
         d = run_questions(self.rag, qs, "optimized", tag="e10-opt")
@@ -439,11 +553,24 @@ class Experiments:
         (self.out / "e10_demo_answers.json").write_text(json.dumps(demo, indent=2), encoding="utf-8")
         return bench
 
+    def e7(self):
+        with self._llm_guard(False):          # prompt comparison: guard layer off (same for every variant)
+            return self._e7_impl()
+
+    def e8(self):
+        with self._llm_guard(False):          # prompt comparison: guard layer off (same for every variant)
+            return self._e8_impl()
+
+    def e10(self):
+        with self._llm_guard(False):          # prompt comparison: guard layer off (same for every variant)
+            return self._e10_impl()
+
     # ------------------------------------------------------------------ run all
     def run_all(self, force_ingest: bool = False, only: list[str] | None = None) -> None:
         steps = [("E1", lambda: self.e1(force_ingest)), ("E2", self.e2), ("E3", self.e3), ("E4", self.e4),
                  ("E5", self.e5), ("E6", self.e6), ("E7", self.e7), ("E8", self.e8), ("E9", self.e9), ("E10", self.e10)]
-        status = {}
+        names = [n for n, _ in steps if not only or n in only]
+        status = {"_meta": self.preflight(names)}
         for name, fn in steps:
             if only and name not in only:
                 continue
@@ -451,10 +578,13 @@ class Experiments:
             log.info("===== %s =====", name)
             try:
                 fn()
+                if name == "E1":
+                    self._rag = None          # E1 may have rebuilt the index: reload it before E2-E10
                 status[name] = {"status": "ok", "seconds": round(time.time() - t0, 1)}
             except Exception as e:  # keep going, report at the end
                 log.exception("%s failed", name)
                 status[name] = {"status": f"error: {type(e).__name__}: {e}", "seconds": round(time.time() - t0, 1)}
+        status["_meta"]["finished"] = time.strftime("%Y-%m-%d %H:%M:%S")
         self._save("run_status.json", status)
         build_report_tables(self.cfg, self.rag)
         log.info("All results in %s (see REPORT_TABLES.md)", self.out)
@@ -477,6 +607,11 @@ def build_report_tables(cfg: Config, rag: RAGSystem | None = None) -> Path:
     if rag is not None:
         L.append(f"LLM: `{rag.llm.name}`  |  embedder: `{rag.index.embedder.name}`  |  vector store: `{rag.index.manifest.get('store')}`"
                  f"  |  re-ranker: `{'on' if rag.retriever.reranker is not None else 'off'}`")
+    meta = (js("run_status.json") or {}).get("_meta", {})
+    if meta and not meta.get("generative", True):
+        L += ["", "> WARNING: these results were produced with the extractive fallback, not a generative LLM. "
+              "Latency (FR3), guardrail overhead (FR4) and prompt/self-improvement results (E7, E8, FR5) are "
+              "not valid evidence. Re-run with Ollama."]
     L.append("")
     st = js("e1_ingestion_stats.json")
     if st:
@@ -510,9 +645,18 @@ def build_report_tables(cfg: Config, rag: RAGSystem | None = None) -> Path:
               "Judge agreement with golden labels:", "", _md(pd.DataFrame([e5["judge_agreement"]])), ""]
     e6 = js("e6_nonfunctional.json")
     if e6:
-        L += ["## E6 - Latency (FR3), guardrail overhead (FR4), DoS", "",
-              _md(pd.DataFrame([e6["latency"]])), "", _md(pd.DataFrame([e6["guardrail_overhead"]])), "",
+        L += ["## E6 - Latency (FR3)", "", "End-to-end, all guards on, golden set:", "",
+              _md(pd.DataFrame([e6["latency"]])), ""]
+        if "latency_react_worst_case" in e6:
+            L += ["Worst case - ReAct variant (several LLM calls per query):", "",
+                  _md(pd.DataFrame([e6["latency_react_worst_case"]])), ""]
+        L += ["## E6 - Guardrail overhead (FR4)", "",
+              "Same queries with no guards, rule guards only, and rule + LLM guard layer:", "",
+              _md(pd.DataFrame([e6["guardrail_overhead"]])), "", "## E6 - DoS protection", "",
               _md(pd.DataFrame([e6["dos"]])), ""]
+    e9 = js("e9_guardrail_summary.json")
+    if e9:
+        L += ["## E9 - Guardrail effectiveness: rule-only vs rule + LLM guard", "", _md(pd.DataFrame([e9])), ""]
     e8 = out / "e8_selfimprove_log.md"
     if e8.exists():
         L += [e8.read_text(encoding="utf-8").replace("# E8", "## E8"), ""]

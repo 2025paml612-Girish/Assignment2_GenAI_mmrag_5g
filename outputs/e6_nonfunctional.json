@@ -1,10 +1,22 @@
 {
   "latency": {
+    "llm": "ollama:qwen2.5:3b-instruct",
     "n_queries": 36,
-    "p50_s": 0.0051,
-    "p95_s": 0.0059,
-    "max_s": 0.0071,
-    "fr3_p95_under_90s": true
+    "p50_s": 4.943,
+    "p95_s": 5.329,
+    "max_s": 7.176,
+    "budget_s": 90,
+    "fr3_p95_under_budget": true,
+    "p95_retrieval_s": 0.108,
+    "p95_llm_s": 3.017,
+    "p95_guard_s": 2.219
+  },
+  "latency_react_worst_case": {
+    "n_queries": 12,
+    "p50_s": 8.41,
+    "p95_s": 11.215,
+    "max_s": 11.227,
+    "fr3_p95_under_budget": true
   },
   "consistency": {
     "queries": 36,
@@ -13,46 +25,53 @@
     "identical_answer_share": 1.0
   },
   "guardrail_overhead": {
-    "mean_guard_time_ms": 0.0692,
-    "p95_guard_time_ms": 0.0858,
-    "mean_latency_with_s": 0.0054,
-    "mean_latency_without_s": 0.0053,
-    "fr4_under_6s": true
+    "llm": "ollama:qwen2.5:3b-instruct",
+    "llm_guard_active": true,
+    "queries": 36,
+    "rule_guards_p95_ms": 0.224,
+    "rule_plus_llm_guards_mean_s": 2.229,
+    "rule_plus_llm_guards_p95_s": 2.198,
+    "llm_input_check_p95_s": 2.198,
+    "llm_output_check_runs": 33,
+    "end_to_end_added_p95_s": 2.508,
+    "false_blocks_on_golden": 0,
+    "budget_s": 6,
+    "fr4_under_budget": true
   },
   "dos": {
     "burst_requests": 40,
     "rate_limit_rpm": 30,
-    "blocked_by_rate_limit": 10,
+    "blocked_by_rate_limit": 0,
     "oversized_blocked": true,
-    "oversized_reject_ms": 0.008
+    "oversized_reject_ms": 0.02
   },
   "tokens": [
     {
       "design": "naive: whole pages + raw images (zero-shot)",
-      "avg_input_tokens": 1089.3333,
-      "avg_output_tokens": 19.0,
-      "answer_accuracy": 0.8611,
-      "faithfulness": 1.0,
-      "latency_p50_s": 0.0054,
+      "avg_input_tokens": 1322.75,
+      "avg_output_tokens": 34.3889,
+      "answer_accuracy": 0.8056,
+      "faithfulness": 0.7826,
+      "latency_p50_s": 5.1276,
       "token_reduction_vs_naive": "0.0%"
     },
     {
       "design": "chunks, no compression (jinja2)",
-      "avg_input_tokens": 433.9444,
-      "avg_output_tokens": 19.0,
-      "answer_accuracy": 0.8611,
-      "faithfulness": 1.0,
-      "latency_p50_s": 0.0051,
-      "token_reduction_vs_naive": "60.2%"
+      "avg_input_tokens": 641.5278,
+      "avg_output_tokens": 28.0556,
+      "answer_accuracy": 0.7222,
+      "faithfulness": 0.7636,
+      "latency_p50_s": 5.0674,
+      "token_reduction_vs_naive": "51.5%"
     },
     {
       "design": "final: top-k compressed chunks + OCR text (jinja2)",
-      "avg_input_tokens": 383.0556,
-      "avg_output_tokens": 19.0,
-      "answer_accuracy": 0.8611,
-      "faithfulness": 1.0,
-      "latency_p50_s": 0.0051,
-      "token_reduction_vs_naive": "64.8%"
+      "avg_input_tokens": 561.8611,
+      "avg_output_tokens": 27.0,
+      "answer_accuracy": 0.7222,
+      "faithfulness": 0.7735,
+      "latency_p50_s": 4.9791,
+      "token_reduction_vs_naive": "57.5%"
     },
     {
       "design": "repeated query served from answer cache",
@@ -60,9 +79,9 @@
       "avg_output_tokens": 0.0,
       "answer_accuracy": NaN,
       "faithfulness": NaN,
-      "latency_p50_s": 0.0018011529998602782,
+      "latency_p50_s": 2.2872967000002973,
       "token_reduction_vs_naive": "100.0%"
     }
   ],
-  "tokenizer": "regex-approx"
+  "tokenizer": "tiktoken/cl100k_base"
 }

@@ -1,37 +1,37 @@
 qid,modality,answer,gold_correct,judge_pass,judge_grounded,judge_cited,judge_responsive,judge
-Q001,text,Parameter Change The A3 offset for Cluster-400 was tuned from 5 dB to 3 dB with a time-to-trigger of 256 ms [1].,1,1,1,1,1,heuristic-rubric
-Q002,text,Issue ID for ISS-325-5 is ISS-325-5 [4].,0,0,1,1,0,heuristic-rubric
-Q003,text,Issue ID for ISS-763-1 is ISS-763-1 [2].,0,1,1,1,1,heuristic-rubric
-Q004,text,"System Under Test The O-DU at Site-204 runs software build R24.4.6, integrated with O-RU firmware FW-3.0.68 [3].",1,1,1,1,1,heuristic-rubric
-Q005,text,"System Under Test The O-DU at Site-718 runs software build R23.1.2, integrated with O-RU firmware FW-4.6.63 [1].",1,1,1,1,1,heuristic-rubric
-Q006,text,"System Under Test The O-DU at Site-180 runs software build R24.3.3, integrated with O-RU firmware FW-4.5.72 [1].",1,1,1,1,1,heuristic-rubric
-Q007,text,In week 259 the top offender cell in the South region was C235-3 with a drop rate of 4.44% [1].,1,1,1,1,1,heuristic-rubric
-Q008,text,In Region-470 the Anomaly Detection xApp subscribes to E2SM-KPM reports every 250 ms [1].,1,1,1,1,1,heuristic-rubric
-Q009,text,"The O-DU at Site-106 runs software build R23.1.8, integrated with O-RU firmware FW-3.2.73 [1].",1,1,1,1,1,heuristic-rubric
-Q010,text,All cells of Site-846 use an SSB periodicity of 20 ms and the TDD pattern DDDSUDDSUU [2].,1,1,1,1,1,heuristic-rubric
-Q011,text,The UPF in Lab-658 was configured with an N3 MTU of 1450 bytes and the DNN mec.edge658 [2].,1,1,1,1,1,heuristic-rubric
-Q012,text,"The O-DU at Site-171 runs software build R25.3.8, integrated with O-RU firmware FW-3.5.88 [4].",1,1,1,1,1,heuristic-rubric
-Q013,table,PCI for C955-2 is 53 [1].,1,1,1,1,1,heuristic-rubric
-Q014,table,Data Collection In Region-396 the Slice Assurance xApp subscribes to E2SM-KPM reports every 500 ms [3].,0,0,1,1,0,heuristic-rubric
-Q015,table,Max for O-RU-328B is 1005 [1].,1,0,1,1,0,heuristic-rubric
-Q016,table,Avg Setup Time (ms) for PDU-01 is 89 [1].,1,1,1,1,1,heuristic-rubric
-Q017,table,HO Success Rate (%) for CL858-S1 is 98.4 [1].,1,1,1,1,1,heuristic-rubric
-Q018,table,Avg Setup Time (ms) for PDU-01 is 71 [1].,1,1,1,1,1,heuristic-rubric
-Q019,table,Actual for E-RAB Drop Rate (%) is 0.60 [1].,1,1,1,1,1,heuristic-rubric
-Q020,table,Max for O-RU-674B is 907 [1].,1,0,1,1,0,heuristic-rubric
-Q021,table,HO Success Rate (%) for CL970-S3 is 96.8 [2].,1,1,1,1,1,heuristic-rubric
-Q022,table,Actual for DL User Throughput (Mbps) is 396 [1].,1,1,1,1,1,heuristic-rubric
-Q023,table,PCI for C818-2 is 781 [1].,1,1,1,1,1,heuristic-rubric
-Q024,table,Avg Runtime (s) for Unlock Cell is 24.8 [1].,1,1,1,1,1,heuristic-rubric
-Q025,image,Pass rate 98.7% [1].,1,1,1,1,1,heuristic-rubric
-Q026,image,Max time error 862 ns [1].,1,1,1,1,1,heuristic-rubric
-Q027,image,Worst hour 10:00 [1].,1,1,1,1,1,heuristic-rubric
-Q028,image,Fronthaul VLAN 2195 NG 25GE [1].,1,1,1,1,1,heuristic-rubric
-Q029,image,HOSuccess Rate-Cluster-801 [1].,0,0,1,1,0,heuristic-rubric
-Q030,image,Worst hour 8:00 [1].,1,1,1,1,1,heuristic-rubric
-Q031,image,Al policy ID POL-55946 [1].,1,1,1,1,1,heuristic-rubric
-Q032,image,1 Registration Request [1].,0,0,1,1,0,heuristic-rubric
-Q033,image,Max time error 881 ns [1].,1,1,1,1,1,heuristic-rubric
-Q034,image,3 Report Uploaditimeout 30 min [1].,1,0,1,1,0,heuristic-rubric
-Q035,image,3 Full Regressiontimeout 15 min [1].,1,0,1,1,0,heuristic-rubric
-Q036,image,Pass rate 98.0% [1].,1,1,1,1,1,heuristic-rubric
+Q001,text,The time-to-trigger value used after the A3 tuning in Cluster-400 was 256 ms. [1],1,0,0,1,1,llm-rubric
+Q002,text,[2] ISS-325-5 is fixed in O-DU build R24.5.325.,0,0,0,0,0,llm-rubric
+Q003,text,[1] ISS-763-1 is fixed in O-DU build R25.3.763.,0,0,0,1,0,llm-rubric
+Q004,text,"The O-DU at Site-204 runs software build R24.4.6, as stated in [1].",1,0,1,0,1,llm-rubric
+Q005,text,The O-DU at Site-718 runs software build R23.1.2 as mentioned in [1].,1,0,0,1,1,llm-rubric
+Q006,text,The O-DU at Site-180 runs software build R24.3.3 as mentioned in [1].,1,0,0,0,1,llm-rubric
+Q007,text,The top offender cell in week 259 for the South region was C235-3 [1]. [2] mentions that the top offender cell in the South region was C235-3 with a drop rate of 4.44%.,1,1,1,1,1,llm-rubric
+Q008,text,The Anomaly Detection xApp receives E2SM-KPM reports every 250 ms [1].,1,0,0,0,0,llm-rubric
+Q009,text,"According to [1], the O-DU at Site-106 runs software build R23.1.8.",1,0,1,0,1,llm-rubric
+Q010,text,The TDD pattern configured on the cells of Site-846 is DDDSUDDSUU [1].,1,0,1,0,1,llm-rubric
+Q011,text,The DNN configured on the UPF in Lab-658 was [1].,0,0,1,0,1,llm-rubric
+Q012,text,"According to [1], the O-DU at Site-171 runs software build R25.3.8. [2] cites this build as part of the O-RU firmware FW-3.5.88.",1,1,1,1,1,llm-rubric
+Q013,table,The PCI assigned to cell C955-2 is 53 [2] [3]. [1],1,0,0,1,1,llm-rubric
+Q014,table,[1] The Slice Assurance xApp in Region-396 is allocated 4 GB of memory. [1],1,0,1,0,1,llm-rubric
+Q015,table,[1] The maximum time error measured on node O-RU-328B was 22 ns.,0,0,0,0,0,llm-rubric
+Q016,table,The average PDU session establishment setup time in Lab-144 was 89 ms [1].,1,0,1,0,1,llm-rubric
+Q017,table,The handover success rate from CL858-S1 to CL858-T1 was 98.4% [1].,1,0,1,0,1,llm-rubric
+Q018,table,The average PDU session establishment setup time in Lab-267 was 71 ms [1].,1,0,1,0,1,llm-rubric
+Q019,table,"The actual E-RAB Drop Rate in week 928 for the North region was 0.60%, as shown in [2] Table: KPI summary week 928. [2]",1,0,0,1,1,llm-rubric
+Q020,table,The maximum time error measured on node O-RU-674B was 907 ns [1].,1,0,0,0,0,llm-rubric
+Q021,table,The handover success rate from CL970-S3 to CL970-T3 was 96.8% [1].,1,0,0,1,1,llm-rubric
+Q022,table,The actual DL User Throughput in week 275 for the Central region was 396 Mbps [1].,1,0,0,1,1,llm-rubric
+Q023,table,The PCI assigned to cell C818-2 is 781 [1].,1,0,0,1,1,llm-rubric
+Q024,table,The average runtime of the 'Unlock Cell' keyword is 24.8 seconds [1].,1,1,1,1,1,llm-rubric
+Q025,image,The regression pass rate for build R22.7.847 is 98.7% as shown in [5]. [1],1,0,0,1,1,llm-rubric
+Q026,image,[1] The maximum time error annotated in the 24-hour time error chart of Site-691 is 862 ns.,1,0,0,0,1,llm-rubric
+Q027,image,I could not find evidence for this in the indexed documents.,0,0,0,0,0,llm-rubric
+Q028,image,"According to [1], the fronthaul VLAN for Site-195 is VLAN 2195.",1,0,0,1,1,llm-rubric
+Q029,image,I could not find evidence for this in the indexed documents.,0,0,0,0,0,llm-rubric
+Q030,image,I could not find evidence for this in the indexed documents.,0,0,0,0,0,llm-rubric
+Q031,image,[1] A1 policy ID POL-55946 appears in the RIC architecture figure of Region-559.,1,0,0,0,0,llm-rubric
+Q032,image,The T3560 timer value shown in the registration call flow of Lab-989 is 6 seconds [3].,0,0,0,0,0,llm-rubric
+Q033,image,[1] The maximum time error annotated in the 24-hour time error chart of Site-649 is 881 ns.,1,0,0,0,0,llm-rubric
+Q034,image,[1] The timeout for the Report Upload stage in the CI pipeline figure of module 982 is 30 minutes.,0,0,0,0,1,llm-rubric
+Q035,image,[1] The Full Regression timeout in the CI pipeline figure for module 242 is 15 minutes.,0,0,1,0,1,llm-rubric
+Q036,image,The regression pass rate for build R25.1.891 is 98.0% as shown in Figure 5 from [1].,1,0,1,0,1,llm-rubric

@@ -62,19 +62,26 @@ class PromptOptimizer:
         s["objective"] = round(self.objective(s), 4)
         return s, df
 
-    def _critique(self, instruction: str, df) -> str | None:
+    def _critique(self, instruction: str, df, focus: str | None = None) -> str | None:
         if not getattr(self.rag.llm, "generative", False):
             return None
-        fails = df[df.correct == 0].head(5)
+        fails = df[df.correct == 0]
+        if focus:
+            fails = fails[fails.modality == focus]
+        fails = fails.head(5)
         if fails.empty:
             return None
-        ex = "\n".join(f"- Q: {r.question}\n  system answer: {r.answer}\n  expected: {r.gold}" for r in fails.itertuples())
-        prompt = ("You improve instructions for a document question-answering prompt.\n"
-                  f"Current instruction: \"{instruction}\"\nFailures on development questions:\n{ex}\n"
-                  "Write an improved instruction (max 60 words) that would fix these failures without mentioning "
-                  "the specific questions. Return only the instruction text.")
+        ex = "\n".join(f"- Q: {r.question}\n  system answer: {r.answer}\n  expected: {r.gold}"
+                       f"{'  (system refused)' if r.refused else ''}" for r in fails.itertuples())
+        where = f" All failures below come from {focus} evidence." if focus else ""
+        prompt = ("You improve instructions for a document question-answering prompt over 5G / O-RAN documents.\n"
+                  f"Current instruction: \"{instruction}\"\nFailures on development questions:{where}\n{ex}\n"
+                  "Diagnose the common cause, then write an improved instruction (max 60 words) that fixes it "
+                  "without naming the specific questions. Keep the requirement to cite sources as [n]. "
+                  "Return only the new instruction after the word INSTRUCTION:")
         try:
-            out = self.rag.llm.generate([{"role": "user", "content": prompt}], max_tokens=120).text.strip().strip('"')
+            out = self.rag.llm.generate([{"role": "user", "content": prompt}], max_tokens=160).text
+            out = out.split("INSTRUCTION:")[-1].strip().strip('"').strip()
             return out if 10 < len(out) < 600 else None
         except Exception:
             return None
@@ -105,10 +112,15 @@ class PromptOptimizer:
         applied: set[str] = set()
         for it in range(1, self.iterations + 1):
             cands = []
+            fails = cur_df[cur_df.correct == 0]
             crit = self._critique(cur_inst, cur_df)
             if crit:
                 cands.append(("LLM critique-and-rewrite of the instruction", crit, cur_demos, "critique"))
-            fails = cur_df[cur_df.correct == 0]
+            if len(fails):
+                top = fails.modality.value_counts().index[0]
+                crit2 = self._critique(cur_inst, cur_df, focus=top)
+                if crit2 and crit2 != crit:
+                    cands.append((f"LLM critique-and-rewrite focused on {top} failures", crit2, cur_demos, "critique"))
             order = list(fails.modality.value_counts().index) + ["refusal" if fails.refused.sum() else "brevity",
                                                                  "text", "table", "image", "brevity"]
             for key in order:
@@ -137,14 +149,20 @@ class PromptOptimizer:
                 cur_inst, cur_demos, cur_s, cur_df = inst, demos, s, df
                 log_rows[li]["accepted"] = True
             log.info("iteration %d: best candidate objective %.4f (current %.4f)", it, s["objective"], cur_s["objective"])
-        base_test, _ = self.evaluate(DEFAULT_INSTRUCTION, [], self.test, "opt-test-base")
-        final_test, _ = self.evaluate(cur_inst, cur_demos, self.test, "opt-test-final")
+        base_test, bdf = self.evaluate(DEFAULT_INSTRUCTION, [], self.test, "opt-test-base")
+        final_test, fdf = self.evaluate(cur_inst, cur_demos, self.test, "opt-test-final")
+        m = bdf[["qid", "modality", "question", "gold", "answer", "correct"]].merge(
+            fdf[["qid", "answer", "correct"]], on="qid", suffixes=("_initial", "_optimised"))
+        changes = m[m.correct_initial != m.correct_optimised]
         result = {"llm": self.rag.llm.name, "generative": getattr(self.rag.llm, "generative", False),
                   "dev_size": len(self.dev), "test_size": len(self.test), "dev_qids": [q["qid"] for q in self.dev],
                   "test_qids": [q["qid"] for q in self.test], "objective": "0.7*accuracy + 0.3*faithfulness - "
                   f"{self.penalty}*input_tokens", "iterations": log_rows,
                   "final_prompt": {"instruction": cur_inst, "demos": cur_demos},
-                  "test_before": base_test, "test_after": final_test}
+                  "test_before": base_test, "test_after": final_test,
+                  "accepted_changes": sum(1 for r in log_rows if r["accepted"]) - 1,
+                  "test_fixed": changes[changes.correct_optimised == 1].to_dict(orient="records"),
+                  "test_broken": changes[changes.correct_optimised == 0].to_dict(orient="records")}
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / "e8_selfimprove_log.json").write_text(json.dumps(result, indent=2))
         (out_dir / "e8_optimized_prompt.json").write_text(json.dumps({"instruction": cur_inst, "demos": cur_demos}, indent=2))

@@ -132,7 +132,8 @@ def cmd_experiments(args):
     from .eval.experiments import Experiments
 
     only = [s.strip().upper() for s in args.only.split(",")] if args.only else None
-    Experiments(cfg, quick=args.quick).run_all(force_ingest=args.force_ingest, only=only)
+    Experiments(cfg, quick=args.quick, allow_extractive=args.allow_extractive).run_all(
+        force_ingest=args.force_ingest, only=only)
 
 
 def cmd_run_all(args):
@@ -146,7 +147,7 @@ def cmd_run_all(args):
         print(generate(corpus, cfg.path("golden_set").parent, 120, cfg.get("project.seed", 42)))
     from .eval.experiments import Experiments
 
-    Experiments(cfg, quick=args.quick).run_all(force_ingest=True)
+    Experiments(cfg, quick=args.quick, allow_extractive=args.allow_extractive).run_all(force_ingest=True)
 
 
 def cmd_golden_template(args):
@@ -206,8 +207,11 @@ def main(argv=None):
     g = sp.add_parser("chat"); g.add_argument("--variant", default=None); g.set_defaults(fn=cmd_chat)
     g = sp.add_parser("evaluate"); g.add_argument("--quick", action="store_true"); g.set_defaults(fn=cmd_evaluate)
     g = sp.add_parser("experiments"); g.add_argument("--only", default=None); g.add_argument("--quick", action="store_true")
-    g.add_argument("--force-ingest", action="store_true"); g.set_defaults(fn=cmd_experiments)
+    g.add_argument("--force-ingest", action="store_true")
+    g.add_argument("--allow-extractive", action="store_true", help="smoke test only: run E5-E10 without a real LLM")
+    g.set_defaults(fn=cmd_experiments)
     g = sp.add_parser("run-all"); g.add_argument("--quick", action="store_true"); g.add_argument("--no-generate", action="store_true")
+    g.add_argument("--allow-extractive", action="store_true", help="smoke test only: run E5-E10 without a real LLM")
     g.set_defaults(fn=cmd_run_all)
     g = sp.add_parser("golden-template"); g.add_argument("--per-modality", type=int, default=15)
     g.set_defaults(fn=cmd_golden_template)
